@@ -1,0 +1,1 @@
+Add 192x192 and 512x512 PNG app icons here before enabling install prompts.

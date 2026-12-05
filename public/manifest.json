@@ -1,0 +1,10 @@
+{
+  "name": "My Study OS",
+  "short_name": "Study OS",
+  "description": "Your personal study and productivity workspace.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#101b33",
+  "icons": []
+}

@@ -1,0 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+html { background: #f5f7fb; }
+body {
+  margin: 0;
+  color: #172033;
+  background: #f5f7fb;
+  font-family: Arial, Helvetica, sans-serif;
+}
+button, input { font: inherit; }
+button { cursor: pointer; }
+::selection { background: #dce5ff; color: #172033; }
+
+.sidebar-link {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 11px 13px; border-radius: 11px; color: #aeb9ce;
+  font-size: 13px; font-weight: 500; transition: .18s ease;
+}
+.sidebar-link:hover { background: rgba(255,255,255,.07); color: white; }
+.sidebar-link.active { color: white; background: #26375a; }
+.card { background: white; border: 1px solid #edf0f5; border-radius: 17px; box-shadow: 0 8px 28px rgba(22,34,60,.035); }
+.muted { color: #8a94a7; }
+.progress-track { height: 7px; background: #edf0f6; border-radius: 99px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 99px; }
+@media (max-width: 1023px) {
+  .desktop-sidebar { display: none; }
+  .mobile-nav { display: flex !important; }
+  .main-content { margin-left: 0 !important; }
+}
+@media (max-width: 640px) {
+  .page-wrap { padding: 18px 14px 100px !important; }
+  .topbar { padding: 15px 14px !important; }
+  .hide-mobile { display: none !important; }
+}
