@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -143,6 +142,18 @@ export default function LoginPage() {
               placeholder="Enter your password"
               className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none focus:border-[#5578f6]"
             />
+
+            {!isSignup && (
+              <div className="mt-2 text-right">
+                <button
+                  type="button"
+                  onClick={() => router.push("/forgot-password")}
+                  className="text-sm font-semibold text-[#5578f6] hover:underline"
+                >
+                  Forgot password?
+                </button>
+              </div>
+            )}
           </div>
 
           {message && (

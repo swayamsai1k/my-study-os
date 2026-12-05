@@ -21,37 +21,8 @@ type TopicStatus = "Not started" | "In progress" | "Completed";
 type StudyTopic = { id: number; title: string; status: TopicStatus; confidence: number; revisions: number };
 type StudySubject = { id: number; name: string; color: string; description: string; topics: StudyTopic[] };
 
-const starterSubjects: StudySubject[] = [
-  { id: 101, name: "Python", color: "#5578f6", description: "Programming fundamentals", topics: [
-    { id: 1001, title: "Variables and data types", status: "Completed", confidence: 4, revisions: 2 },
-    { id: 1002, title: "Conditions and loops", status: "In progress", confidence: 3, revisions: 1 },
-    { id: 1003, title: "Functions", status: "Not started", confidence: 2, revisions: 0 }
-  ]},
-  { id: 102, name: "DSA", color: "#20b89a", description: "Data structures and algorithms", topics: [
-    { id: 1004, title: "Binary search", status: "In progress", confidence: 3, revisions: 1 },
-    { id: 1005, title: "Sorting algorithms", status: "Not started", confidence: 2, revisions: 0 }
-  ]},
-  { id: 103, name: "DevOps", color: "#a78bfa", description: "Development and operations", topics: [
-    { id: 1006, title: "Docker fundamentals", status: "Not started", confidence: 2, revisions: 0 }
-  ]}
-];
-
-const initialTasks: Task[] = [
-  { id: 1, title: "Revise Python functions", subject: "Python", time: "09:00 – 10:00", duration: "1h", done: false, priority: "High" },
-  { id: 2, title: "Binary search problems", subject: "DSA", time: "11:00 – 12:30", duration: "1.5h", done: true, priority: "Medium" },
-  { id: 3, title: "Docker fundamentals", subject: "DevOps", time: "16:00 – 17:00", duration: "1h", done: false, priority: "Medium" }
-];
-
-const weekly = [
-  { day: "Mon", hours: 2.5 }, { day: "Tue", hours: 3.2 }, { day: "Wed", hours: 1.8 },
-  { day: "Thu", hours: 4.1 }, { day: "Fri", hours: 3.4 }, { day: "Sat", hours: 2.7 }, { day: "Sun", hours: 0.8 }
-];
-const dashboardSubjectSamples = [
-  { name: "Programming", detail: "Python · DSA · OOP", percent: 72, color: "#5578f6", hours: "18.5h" },
-  { name: "DevOps", detail: "Docker · Git · CI/CD", percent: 48, color: "#20b89a", hours: "12h" },
-  { name: "AI / ML", detail: "ML · Deep Learning", percent: 35, color: "#a78bfa", hours: "8.5h" },
-  { name: "Cloud", detail: "AWS · Azure", percent: 22, color: "#f4a94f", hours: "5h" }
-];
+const weekly = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(day => ({ day, hours: 0 }));
+const dashboardSubjectSamples: { name: string; detail: string; percent: number; color: string; hours: string }[] = [];
 
 function greeting() {
   const hour = new Date().getHours();
@@ -75,25 +46,25 @@ function getTaskMinutes(timeRange: string): [number, number] | null {
 }
 
 export default function Dashboard() {
-  const [tasks, setTasks] = useState<Task[]>(initialTasks);
+  const [tasks, setTasks] = useState<Task[]>([]);
   const [plannerDataLoaded, setPlannerDataLoaded] = useState(false);
   const [target, setTarget] = useState(4);
   const [showTarget, setShowTarget] = useState(false);
   const [targetDraft, setTargetDraft] = useState("4");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeNav, setActiveNav] = useState("Dashboard");
-  const [displayName, setDisplayName] = useState("Swayam Sai");
+  const [displayName, setDisplayName] = useState("Student");
   const [accountEmail, setAccountEmail] = useState("");
   const [accountUserId, setAccountUserId] = useState<string | null>(null);
   const [timerSeconds, setTimerSeconds] = useState(0);
   const [timerRunning, setTimerRunning] = useState(false);
   const [timerStart, setTimerStart] = useState<number | null>(null);
-  const [todayHours, setTodayHours] = useState(2.5);
+  const [todayHours, setTodayHours] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [studySubjects, setStudySubjects] = useState<StudySubject[]>(starterSubjects);
+  const [studySubjects, setStudySubjects] = useState<StudySubject[]>([]);
   const [subjectsDataLoaded, setSubjectsDataLoaded] = useState(false);
 
   useEffect(() => {
@@ -129,17 +100,6 @@ export default function Dashboard() {
         const name = profileName.trim();
         setDisplayName(name);
 
-        // Keep the existing local settings in step with the signed-in profile.
-        try {
-          const raw = localStorage.getItem("study-os-settings-v1");
-          const current = raw ? JSON.parse(raw) : {};
-          localStorage.setItem(
-            "study-os-settings-v1",
-            JSON.stringify({ ...current, displayName: name })
-          );
-        } catch {
-          // The Supabase profile remains the source of truth.
-        }
       }
     }
 
@@ -179,27 +139,9 @@ export default function Dashboard() {
     window.location.href = "/login";
   }
 
-  useEffect(() => {
-    try {
-      const profileSettings = localStorage.getItem("study-os-settings-v1");
-      if (profileSettings) {
-        const parsedProfile = JSON.parse(profileSettings);
-        if (typeof parsedProfile.displayName === "string" && parsedProfile.displayName.trim()) setDisplayName(parsedProfile.displayName.trim());
-      }
-      const saved = localStorage.getItem("study-os-phase1");
-      if (saved) {
-        const data = JSON.parse(saved);
-        if (Array.isArray(data.tasks)) setTasks(data.tasks);
-        if (typeof data.target === "number") setTarget(data.target);
-        if (typeof data.todayHours === "number") setTodayHours(data.todayHours);
-        if (typeof data.timerSeconds === "number") setTimerSeconds(data.timerSeconds);
-        if (typeof data.timerStart === "number") {
-          setTimerStart(data.timerStart);
-          setTimerRunning(true);
-        }
-      }
-    } catch { /* Ignore invalid local browser data and use starter values. */ }
-  }, []);
+  // Account study data is loaded only from the signed-in user's Supabase records.
+  // Never hydrate an account from shared browser localStorage.
+
 
   // Load this account's planner from Supabase. If it has no planner yet,
   // migrate the existing browser tasks once without deleting the local backup.
@@ -214,20 +156,10 @@ export default function Dashboard() {
         if (Array.isArray(cloudTasks)) {
           setTasks(cloudTasks);
         } else {
-          let legacyTasks = initialTasks;
-
-          try {
-            const raw = localStorage.getItem("study-os-phase1");
-            if (raw) {
-              const parsed = JSON.parse(raw);
-              if (Array.isArray(parsed.tasks)) legacyTasks = parsed.tasks;
-            }
-          } catch {
-            // Keep the starter tasks if the old browser data is invalid.
-          }
-
-          setTasks(legacyTasks);
-          await saveStudyData("planner", legacyTasks);
+          // A new account starts with an empty planner. Do not import data
+          // from this browser because it may belong to another account.
+          setTasks([]);
+          await saveStudyData("planner", []);
         }
 
         if (!cancelled) setPlannerDataLoaded(true);
@@ -257,49 +189,55 @@ export default function Dashboard() {
     localStorage.setItem("study-os-phase1", JSON.stringify({ tasks, target, todayHours, timerStart, timerSeconds }));
   }, [tasks, target, todayHours, timerStart, timerSeconds]);
 
-  // Multiple custom reminders are checked while this app tab is open (including in the background).
-  // Each enabled reminder fires once per local calendar day; disabled reminders are skipped.
+  // Reminder checks use only the signed-in account's Supabase settings.
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const checkReminders = () => {
+    let cancelled = false;
+
+    const checkReminders = async () => {
       try {
-        const raw = localStorage.getItem("study-os-settings-v1");
-        if (!raw || !("Notification" in window) || Notification.permission !== "granted") return;
-        const prefs = JSON.parse(raw) as { reminders?: Array<{id:string; enabled:boolean; time:string; note:string}>; remindersEnabled?: boolean; reminderTime?: string };
-        let reminders = Array.isArray(prefs.reminders) ? prefs.reminders : [];
-        // Migrate the previous single daily reminder without losing its setting.
-        if (!Array.isArray(prefs.reminders) && prefs.remindersEnabled && prefs.reminderTime) {
-          reminders = [{ id: "legacy-daily", enabled: true, time: prefs.reminderTime, note: "Your daily study reminder is here." }];
-        }
+        if (!("Notification" in window) || Notification.permission !== "granted") return;
+        const prefs = await loadStudyData<{ reminders?: Array<{ id: string; enabled: boolean; time: string; note: string }> }>("settings");
+        if (cancelled) return;
+        const reminders = Array.isArray(prefs?.reminders) ? prefs.reminders : [];
         const now = new Date();
         const today = getLocalDateString(now);
         const currentMinutes = now.getHours() * 60 + now.getMinutes();
-        const firedKey = "study-os-reminders-fired-v2";
+        const firedKey = accountUserId ? `study-os-reminders-fired-v2-${accountUserId}` : "study-os-reminders-fired-v2";
         const firedRaw = localStorage.getItem(firedKey);
-        const fired = firedRaw ? JSON.parse(firedRaw) as Record<string,string> : {};
+        const fired = firedRaw ? JSON.parse(firedRaw) as Record<string, string> : {};
         let changed = false;
+
         reminders.forEach(reminder => {
           if (!reminder.enabled || !/^([01]\d|2[0-3]):[0-5]\d$/.test(reminder.time || "")) return;
           const [hours, minutes] = reminder.time.split(":").map(Number);
           if (currentMinutes < hours * 60 + minutes || fired[reminder.id] === today) return;
-          const body = (reminder.note || "Time for your study session 📚").trim();
-          const notification = new Notification("My Study OS reminder", { body, tag: `my-study-os-${reminder.id}-${today}`, icon: "/favicon.ico" });
+          const notification = new Notification("My Study OS reminder", {
+            body: (reminder.note || "Time for your study session 📚").trim(),
+            tag: `my-study-os-${reminder.id}-${today}`,
+            icon: "/favicon.ico"
+          });
           notification.onclick = () => { window.focus(); notification.close(); };
           fired[reminder.id] = today;
           changed = true;
         });
+
         if (changed) localStorage.setItem(firedKey, JSON.stringify(fired));
       } catch (error) {
         console.error("Could not check study reminders:", error);
       }
     };
-    checkReminders();
-    const intervalId = window.setInterval(checkReminders, 15000);
-    return () => window.clearInterval(intervalId);
-  }, []);
+
+    void checkReminders();
+    const intervalId = window.setInterval(() => { void checkReminders(); }, 15000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [accountUserId]);
 
   // Load this account's subjects and topics from Supabase.
-  // If this account has no cloud record yet, migrate the existing browser copy.
+  // If this account has no cloud record yet, initialize an empty subject list.
   useEffect(() => {
     let cancelled = false;
 
@@ -311,20 +249,8 @@ export default function Dashboard() {
         if (Array.isArray(cloudSubjects)) {
           setStudySubjects(cloudSubjects);
         } else {
-          let legacySubjects = starterSubjects;
-
-          try {
-            const saved = localStorage.getItem("study-os-subjects-v1");
-            if (saved) {
-              const parsed = JSON.parse(saved);
-              if (Array.isArray(parsed)) legacySubjects = parsed;
-            }
-          } catch {
-            // Keep starter subjects if the old browser data is invalid.
-          }
-
-          setStudySubjects(legacySubjects);
-          await saveStudyData("subjects", legacySubjects);
+          setStudySubjects([]);
+          await saveStudyData("subjects", []);
         }
 
         if (!cancelled) setSubjectsDataLoaded(true);
@@ -429,7 +355,7 @@ export default function Dashboard() {
       <div className="mt-auto rounded-2xl border border-[#2c3b59] bg-[#192844] p-4">
         <div className="mb-2 flex items-center gap-2 text-xs font-semibold"><Zap size={15} className="text-amber-300"/>Stay consistent</div>
         <p className="text-[11px] leading-5 text-[#a9b5cb]">Small focused sessions add up. Show up for your goals today.</p>
-        <div className="mt-3 h-1.5 rounded-full bg-[#34415b]"><div className="h-full w-[68%] rounded-full bg-[#6685ff]"/></div>
+        <div className="mt-3 h-1.5 rounded-full bg-[#34415b]"><div className="h-full w-0 rounded-full bg-[#6685ff]"/></div>
       </div>
       <div className="relative mt-5 flex items-center gap-3 border-t border-[#2c3b59] pt-5">
         <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#dce5ff] text-xs font-bold text-[#314caa]">{displayName.split(/\\s+/).filter(Boolean).slice(0,2).map(part=>part[0]?.toUpperCase()).join("") || "U"}</div>
@@ -525,7 +451,7 @@ export default function Dashboard() {
             <Metric title="Study time today" value={`${todayHours.toFixed(1)}h`} sub="Across all subjects" icon={Clock3} tint="blue" trend="+12.5%" />
             <Metric title="Daily target" value={`${progress}%`} sub={`${Math.max(0, target - todayHours).toFixed(1)}h left to reach goal`} icon={Target} tint="purple" trend="On track" />
             <Metric title="Tasks completed" value={`${completed}/${tasks.length}`} sub={`${tasks.length - completed} tasks remaining`} icon={Check} tint="green" trend={`${tasks.length ? Math.round(completed/tasks.length*100) : 0}% done`} />
-            <Metric title="Current streak" value="4 days" sub="Keep the streak alive" icon={Flame} tint="orange" trend="Best: 7 days" />
+            <Metric title="Current streak" value="0 days" sub="Start your first study day" icon={Flame} tint="orange" trend="No streak yet" />
           </div>
 
           <div className="mb-5 grid grid-cols-1 gap-5 xl:grid-cols-[1.65fr_1fr]">
@@ -534,7 +460,7 @@ export default function Dashboard() {
               <div className="h-[230px] w-full">
                 <ResponsiveContainer width="100%" height="100%"><AreaChart data={weekly} margin={{top: 8,right: 5,left: -22,bottom: 0}}><defs><linearGradient id="studyGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#5578f6" stopOpacity={0.22}/><stop offset="95%" stopColor="#5578f6" stopOpacity={0}/></linearGradient></defs><CartesianGrid stroke="#eef1f6" vertical={false}/><XAxis dataKey="day" axisLine={false} tickLine={false} tick={{fontSize:11,fill:"#98a1b2"}} dy={10}/><YAxis axisLine={false} tickLine={false} tick={{fontSize:10,fill:"#98a1b2"}}/><Tooltip contentStyle={{borderRadius:12,border:"1px solid #edf0f5",fontSize:12}} formatter={(v) => [`${v}h`, "Study time"]}/><Area type="monotone" dataKey="hours" stroke="#5578f6" strokeWidth={2.5} fill="url(#studyGradient)" activeDot={{r:5}}/></AreaChart></ResponsiveContainer>
               </div>
-              <div className="mt-4 flex items-center justify-between border-t border-[#f0f2f6] pt-4"><div><div className="text-[11px] text-[#929bad]">Total this week</div><div className="mt-1 text-xl font-bold text-[#202b40]">18.5h <span className="ml-1 text-[11px] font-medium text-emerald-600">↑ 8.2%</span></div></div><div className="text-right"><div className="text-[11px] text-[#929bad]">Daily average</div><div className="mt-1 text-xl font-bold text-[#202b40]">2.6h</div></div></div>
+              <div className="mt-4 flex items-center justify-between border-t border-[#f0f2f6] pt-4"><div><div className="text-[11px] text-[#929bad]">Total this week</div><div className="mt-1 text-xl font-bold text-[#202b40]">0.0h</div></div><div className="text-right"><div className="text-[11px] text-[#929bad]">Daily average</div><div className="mt-1 text-xl font-bold text-[#202b40]">0.0h</div></div></div>
             </section>
             <section className="card p-5 sm:p-6">
               <div className="mb-5"><h2 className="text-[15px] font-bold text-[#202b40]">Daily goal</h2><p className="mt-1 text-xs text-[#929bad]">Your progress towards today&apos;s target</p></div>
@@ -564,7 +490,7 @@ export default function Dashboard() {
 
             <section className="card p-5 sm:p-6">
               <div className="mb-5 flex items-center justify-between"><div><h2 className="text-[15px] font-bold text-[#202b40]">Subject progress</h2><p className="mt-1 text-xs text-[#929bad]">Learning progress by category</p></div><button onClick={() => setActiveNav("Learning Progress")} className="text-[11px] font-semibold text-[#5578f6]">Details</button></div>
-              <div className="space-y-5">{dashboardSubjectSamples.map(s => <div key={s.name}><div className="mb-2 flex items-center justify-between"><div><div className="text-xs font-semibold text-[#34415a]">{s.name}</div><div className="mt-0.5 text-[10px] text-[#9aa3b2]">{s.detail}</div></div><div className="text-right"><div className="text-xs font-bold text-[#34415a]">{s.percent}%</div><div className="text-[10px] text-[#9aa3b2]">{s.hours} studied</div></div></div><div className="progress-track"><div className="progress-fill" style={{width:`${s.percent}%`,background:s.color}}/></div></div>)}</div>
+              <div className="space-y-5">{dashboardSubjectSamples.length ? dashboardSubjectSamples.map(s => <div key={s.name}><div className="mb-2 flex items-center justify-between"><div><div className="text-xs font-semibold text-[#34415a]">{s.name}</div><div className="mt-0.5 text-[10px] text-[#9aa3b2]">{s.detail}</div></div><div className="text-right"><div className="text-xs font-bold text-[#34415a]">{s.percent}%</div><div className="text-[10px] text-[#9aa3b2]">{s.hours} studied</div></div></div><div className="progress-track"><div className="progress-fill" style={{width:`${s.percent}%`,background:s.color}}/></div></div>) : <div className="rounded-xl border border-dashed border-[#dce2ed] py-8 text-center text-xs text-[#929bad]">No subject progress yet. Add your first subject to get started.</div>}</div>
             </section>
           </div>
 
@@ -577,7 +503,7 @@ export default function Dashboard() {
             <section className="card p-5 sm:p-6">
               <div className="mb-4 flex items-center justify-between"><div><h2 className="text-[15px] font-bold text-[#202b40]">Weekly consistency</h2><p className="mt-1 text-xs text-[#929bad]">A quick look at your study rhythm</p></div><div className="rounded-lg bg-[#ecfbf6] p-2 text-[#20a67e]"><Activity size={17}/></div></div>
               <div className="h-[160px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={weekly} margin={{top:8,right:5,left:-25,bottom:0}}><CartesianGrid stroke="#eef1f6" vertical={false}/><XAxis dataKey="day" axisLine={false} tickLine={false} tick={{fontSize:10,fill:"#98a1b2"}}/><YAxis axisLine={false} tickLine={false} tick={{fontSize:10,fill:"#98a1b2"}}/><Tooltip contentStyle={{borderRadius:12,border:"1px solid #edf0f5",fontSize:12}} formatter={(v) => [`${v}h`, "Study time"]}/><Bar dataKey="hours" fill="#20b89a" radius={[5,5,0,0]} maxBarSize={25}/></BarChart></ResponsiveContainer></div>
-              <div className="mt-2 flex items-center gap-2 text-[11px] text-[#7e899e]"><TrendingUp size={14} className="text-emerald-600"/>You studied on 7 days this week in this sample view.</div>
+              <div className="mt-2 flex items-center gap-2 text-[11px] text-[#7e899e]"><TrendingUp size={14} className="text-emerald-600"/>No study sessions recorded this week yet.</div>
             </section>
           </div>
           </>
@@ -598,7 +524,7 @@ function PlannerPanel({ tasks, onTasksChange, onToggleTask }: { tasks: Task[]; o
   const [showForm, setShowForm] = useState(false);
   const [filter, setFilter] = useState("All");
   const [title, setTitle] = useState("");
-  const [subject, setSubject] = useState("Python");
+  const [subject, setSubject] = useState("");
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("10:00");
   const [priority, setPriority] = useState<Task["priority"]>("Medium");
@@ -606,7 +532,7 @@ function PlannerPanel({ tasks, onTasksChange, onToggleTask }: { tasks: Task[]; o
   const [formError, setFormError] = useState("");
 
   function resetForm() {
-    setTitle(""); setSubject("Python"); setStartTime("09:00"); setEndTime("10:00");
+    setTitle(""); setSubject(""); setStartTime("09:00"); setEndTime("10:00");
     setPriority("Medium"); setDate(getLocalDateString());
     setEditingId(null); setShowForm(false); setFormError("");
   }
@@ -958,8 +884,7 @@ function StudyTimerPanel({ tasks, subjectNames, onSessionSaved }: { tasks: Task[
     return acc;
   }, {});
 
-  // Load this account's timer history from Supabase first.
-  // If no cloud record exists, migrate its existing browser history once.
+  // Load this account's timer history from Supabase. Missing records start empty.
   useEffect(() => {
     let cancelled = false;
 
@@ -972,35 +897,10 @@ function StudyTimerPanel({ tasks, subjectNames, onSessionSaved }: { tasks: Task[
           setSessions(cloudTimer.sessions);
           setFocusCount(typeof cloudTimer.focusCount === "number" ? cloudTimer.focusCount : 0);
         } else {
-          let localData: any = {};
-          try {
-            const raw = localStorage.getItem("study-os-timer-v1");
-            if (raw) localData = JSON.parse(raw);
-          } catch {
-            // Keep the timer usable if browser storage contains invalid data.
-          }
-
-          const localSessions = Array.isArray(localData.sessions) ? localData.sessions : [];
-          const localFocusCount = typeof localData.focusCount === "number" ? localData.focusCount : 0;
-          setSessions(localSessions);
-          setFocusCount(localFocusCount);
-
-          // Preserve the existing timer configuration and active timer state.
-          if (["focus", "short_break", "long_break"].includes(localData.mode)) setMode(localData.mode);
-          if (typeof localData.focusMinutes === "number") setFocusMinutes(localData.focusMinutes);
-          if (typeof localData.subject === "string") setSubject(localData.subject);
-          if (typeof localData.topic === "string") setTopic(localData.topic);
-          if (typeof localData.startedAt === "string" || localData.startedAt === null) setStartedAt(localData.startedAt);
-          if (typeof localData.endAt === "number" && localData.running) {
-            setEndAt(localData.endAt);
-            setRunning(true);
-            setRemaining(Math.max(0, Math.ceil((localData.endAt - Date.now()) / 1000)));
-          } else if (typeof localData.remaining === "number") {
-            setRemaining(localData.remaining);
-          }
-
-          // Migrate the history to this signed-in user's account.
-          await saveStudyData("timer", { sessions: localSessions, focusCount: localFocusCount });
+          // A cleared or first-time account starts with no timer history.
+          setSessions([]);
+          setFocusCount(0);
+          await saveStudyData("timer", { sessions: [], focusCount: 0 });
         }
 
         if (!cancelled) setLoaded(true);
@@ -1281,29 +1181,11 @@ function NotesPanel({ subjects }: { subjects: StudySubject[] }) {
             setFolders(Array.from(new Set(["General", ...cloudNotes.folders.filter((x: unknown) => typeof x === "string" && x.trim())])));
           }
         } else {
-          // First-time migration: preserve notes already saved in this browser.
-          let localNotes: StudyNote[] = [];
-          let localFolders = ["General", "Python", "DSA", "Machine Learning", "Projects", "College"];
-          try {
-            const raw = localStorage.getItem("study-os-notes-v1");
-            if (raw) {
-              const parsed = JSON.parse(raw);
-              if (Array.isArray(parsed)) localNotes = parsed;
-            }
-            const savedFolders = localStorage.getItem("study-os-note-folders-v1");
-            if (savedFolders) {
-              const parsedFolders = JSON.parse(savedFolders);
-              if (Array.isArray(parsedFolders)) {
-                localFolders = Array.from(new Set(["General", ...parsedFolders.filter((x: unknown) => typeof x === "string" && x.trim())]));
-              }
-            }
-          } catch {
-            // Ignore malformed browser backup; the account can start with an empty notes library.
-          }
-
-          setNotes(localNotes);
-          setFolders(localFolders);
-          await saveStudyData("notes", { notes: localNotes, folders: localFolders });
+          const emptyNotes: StudyNote[] = [];
+          const defaultFolders = ["General"];
+          setNotes(emptyNotes);
+          setFolders(defaultFolders);
+          await saveStudyData("notes", { notes: emptyNotes, folders: defaultFolders });
         }
 
         if (!cancelled) setCloudReady(true);
@@ -1594,28 +1476,11 @@ function ExcelManagementPanel() {
             cloudWorkbook.fileName || "Saved workbook"
           );
         } else {
-          // No cloud workbook exists. Recover the old browser copy.
-          const raw = localStorage.getItem("study-os-excel-v1");
-
-          if (raw) {
-            const saved = JSON.parse(raw);
-
-            if (
-              Array.isArray(saved.sheets) &&
-              saved.sheets.length > 0
-            ) {
-              setSheets(saved.sheets);
-              setActiveSheet(
-                saved.activeSheet || saved.sheets[0].name
-              );
-              setFileName(
-                saved.fileName || "Saved workbook"
-              );
-
-              // Migrate the existing workbook to Supabase.
-              await saveStudyData("excel", saved);
-            }
-          }
+          // No existing workbook: keep the account workspace blank.
+          setSheets([]);
+          setActiveSheet("");
+          setFileName("Untitled workbook");
+          await saveStudyData("excel", { sheets: [], activeSheet: "", fileName: "Untitled workbook" });
         }
 
         if (!cancelled) {
@@ -1902,7 +1767,7 @@ type StudyPreferences = {
 };
 
 const defaultStudyPreferences: StudyPreferences = {
-  displayName: "Swayam Sai",
+  displayName: "Student",
   dailyTarget: 4,
   reminders: [],
   weeklySummary: true
@@ -1943,29 +1808,8 @@ useEffect(() => {
         onTargetChange(next.dailyTarget);
         localStorage.setItem("study-os-settings-v1", JSON.stringify(next));
       } else {
-        // No cloud settings yet: migrate the existing browser settings.
-        const raw = localStorage.getItem("study-os-settings-v1");
-        let next = { ...defaultStudyPreferences, displayName, dailyTarget: target };
-
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          next = {
-            ...next,
-            ...parsed,
-            reminders: Array.isArray(parsed.reminders)
-              ? parsed.reminders
-              : parsed.remindersEnabled && parsed.reminderTime
-                ? [{
-                    id: "legacy-daily",
-                    enabled: true,
-                    time: parsed.reminderTime,
-                    note: "Your daily study reminder is here.",
-                  }]
-                : [],
-            displayName: displayName || parsed.displayName || "Student",
-          };
-        }
-
+        // A reset or first-time account receives clean default preferences.
+        const next = { ...defaultStudyPreferences, displayName: displayName || "Student", dailyTarget: 4, reminders: [] };
         setPrefs(next);
         onTargetChange(next.dailyTarget);
         await saveStudyData("settings", next);
@@ -2138,13 +1982,8 @@ useEffect(() => {
       if (Array.isArray(cloudRead)) {
         setRead(cloudRead);
       } else {
-        // Migrate existing browser read status.
-        const raw = localStorage.getItem("study-os-notification-read-v1");
-        const legacyRead = raw ? JSON.parse(raw) : [];
-        const safeRead = Array.isArray(legacyRead) ? legacyRead : [];
-
-        setRead(safeRead);
-        await saveStudyData("notifications", safeRead);
+        setRead([]);
+        await saveStudyData("notifications", []);
       }
     } catch (error) {
       console.error("Could not load notifications from Supabase:", error);
